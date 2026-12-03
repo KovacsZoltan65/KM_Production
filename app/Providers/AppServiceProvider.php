@@ -45,6 +45,9 @@ use App\Repositories\Admin\ProductionTaskRepository;
 use App\Repositories\Admin\ProfessionalRoleRepository;
 use App\Repositories\Admin\PurchaseOrderRepository;
 use App\Repositories\Admin\PurchaseRequisitionRepository;
+use App\Repositories\Admin\RepairCaseRepository;
+use App\Repositories\Admin\RepairCommandRepository;
+use App\Repositories\Admin\RepairStatusHistoryRepository;
 use App\Repositories\Admin\ReportingRepository;
 use App\Repositories\Admin\RoleRepository;
 use App\Repositories\Admin\StockBalanceRepository;
@@ -52,6 +55,7 @@ use App\Repositories\Admin\StockMovementRepository;
 use App\Repositories\Admin\StockReservationRepository;
 use App\Repositories\Admin\SupplierAdminRepository;
 use App\Repositories\Admin\UserRepository;
+use App\Repositories\Admin\WarrantyRepository;
 use App\Repositories\Contracts\BomRepositoryInterface;
 use App\Repositories\Contracts\CapacityRepositoryInterface;
 use App\Repositories\Contracts\CustomerAdminRepositoryInterface;
@@ -72,6 +76,9 @@ use App\Repositories\Contracts\ProductionTaskRepositoryInterface;
 use App\Repositories\Contracts\ProfessionalRoleRepositoryInterface;
 use App\Repositories\Contracts\PurchaseOrderRepositoryInterface;
 use App\Repositories\Contracts\PurchaseRequisitionRepositoryInterface;
+use App\Repositories\Contracts\RepairCaseRepositoryInterface;
+use App\Repositories\Contracts\RepairCommandRepositoryInterface;
+use App\Repositories\Contracts\RepairStatusHistoryRepositoryInterface;
 use App\Repositories\Contracts\ReportingRepositoryInterface;
 use App\Repositories\Contracts\RoleRepositoryInterface;
 use App\Repositories\Contracts\StockBalanceRepositoryInterface;
@@ -79,6 +86,7 @@ use App\Repositories\Contracts\StockMovementRepositoryInterface;
 use App\Repositories\Contracts\StockReservationRepositoryInterface;
 use App\Repositories\Contracts\SupplierAdminRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
+use App\Repositories\Contracts\WarrantyRepositoryInterface;
 use App\Support\Testing\TestDiagnostics;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -124,6 +132,10 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(DocumentRepositoryInterface::class, DocumentRepository::class);
         $this->app->bind(ReportingRepositoryInterface::class, ReportingRepository::class);
         $this->app->bind(CapacityRepositoryInterface::class, CapacityRepository::class);
+        $this->app->bind(RepairCommandRepositoryInterface::class, RepairCommandRepository::class);
+        $this->app->bind(RepairCaseRepositoryInterface::class, RepairCaseRepository::class);
+        $this->app->bind(WarrantyRepositoryInterface::class, WarrantyRepository::class);
+        $this->app->bind(RepairStatusHistoryRepositoryInterface::class, RepairStatusHistoryRepository::class);
     }
 
     /**
