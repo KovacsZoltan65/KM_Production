@@ -3,6 +3,9 @@
 namespace App\Repositories\Contracts;
 
 use App\Models\ActiveRepairClaim;
+use App\Models\Customer;
+use App\Models\ItemInstance;
+use App\Models\ProductionOrder;
 use App\Models\RepairOrder;
 use App\Models\RepairRequest;
 use App\Models\RepairRequestItem;
@@ -11,6 +14,12 @@ use Illuminate\Database\Eloquent\Collection;
 /** Persistence only: services supply validated attributes and own authorization, audit and transactions. */
 interface RepairCaseRepositoryInterface
 {
+    public function serialForUpdate(int $id): ?ItemInstance;
+
+    public function originForUpdate(int $id): ?ProductionOrder;
+
+    public function ownerForUpdate(int $id): ?Customer;
+
     /** @param array<string, mixed> $attributes */
     public function createRequest(array $attributes): RepairRequest;
 

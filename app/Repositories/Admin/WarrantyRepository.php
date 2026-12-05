@@ -2,6 +2,8 @@
 
 namespace App\Repositories\Admin;
 
+use App\Models\Document;
+use App\Models\Item;
 use App\Models\ProductHandoverEvidence;
 use App\Models\ProductWarrantyRule;
 use App\Models\WarrantyAssessment;
@@ -9,9 +11,62 @@ use App\Repositories\Contracts\WarrantyRepositoryInterface;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 final class WarrantyRepository implements WarrantyRepositoryInterface
 {
+    public function itemForUpdate(int $id): ?Item
+    {
+        $this->requireTransaction();
+
+        return Item::query()->lockForUpdate()->find($id);
+    }
+
+    public function documentForUpdate(int $id): ?Document
+    {
+        $this->requireTransaction();
+
+        return Document::query()->lockForUpdate()->find($id);
+    }
+
+    public function latestRuleVersion(int $itemId): ?ProductWarrantyRule
+    {
+        $this->requireTransaction();
+
+        return ProductWarrantyRule::query()->where('item_id', $itemId)->orderByDesc('version')->lockForUpdate()->first();
+    }
+
+    public function latestAssessment(int $orderId): ?WarrantyAssessment
+    {
+        $this->requireTransaction();
+
+        return WarrantyAssessment::query()->where('repair_order_id', $orderId)->orderByDesc('version')->lockForUpdate()->first();
+    }
+
+    public function currentEvidence(int $serialId): ?ProductHandoverEvidence
+    {
+        // A locking/current read also sees predecessors superseded by a just-committed peer.
+        $this->requireTransaction();
+
+        return ProductHandoverEvidence::query()->where('item_instance_id', $serialId)
+            ->whereDoesntHave('supersedingEvidence', fn ($query) => $query->lockForUpdate())
+            ->orderByDesc('handed_over_at')->orderByDesc('id')->lockForUpdate()->first();
+    }
+
+    public function evidenceSuccessor(int $evidenceId): ?ProductHandoverEvidence
+    {
+        $this->requireTransaction();
+
+        return ProductHandoverEvidence::query()->where('supersedes_evidence_id', $evidenceId)->lockForUpdate()->first();
+    }
+
+    private function requireTransaction(): void
+    {
+        if (DB::transactionLevel() === 0) {
+            throw new \LogicException('RMA locking reads require a caller-owned transaction.');
+        }
+    }
+
     /** @param array<string, mixed> $attributes */
     public function createRule(array $attributes): ProductWarrantyRule
     {
@@ -25,6 +80,7 @@ final class WarrantyRepository implements WarrantyRepositoryInterface
     {
         return ProductWarrantyRule::query()->where('item_id', $itemId)
             ->where('effective_from', '<=', $at->copy()->utc()->format('Y-m-d H:i:s.u'))
+            ->when(DB::transactionLevel() > 0, fn ($query) => $query->lockForUpdate())
             ->orderByDesc('effective_from')->first();
     }
 

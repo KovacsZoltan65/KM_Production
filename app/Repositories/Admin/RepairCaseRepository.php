@@ -3,6 +3,9 @@
 namespace App\Repositories\Admin;
 
 use App\Models\ActiveRepairClaim;
+use App\Models\Customer;
+use App\Models\ItemInstance;
+use App\Models\ProductionOrder;
 use App\Models\RepairOrder;
 use App\Models\RepairRequest;
 use App\Models\RepairRequestItem;
@@ -13,6 +16,34 @@ use Illuminate\Support\Facades\DB;
 
 final class RepairCaseRepository implements RepairCaseRepositoryInterface
 {
+    public function serialForUpdate(int $id): ?ItemInstance
+    {
+        $this->requireTransaction();
+
+        return ItemInstance::query()->with('item')->lockForUpdate()->find($id);
+    }
+
+    public function ownerForUpdate(int $id): ?Customer
+    {
+        $this->requireTransaction();
+
+        return Customer::query()->lockForUpdate()->find($id);
+    }
+
+    public function originForUpdate(int $id): ?ProductionOrder
+    {
+        $this->requireTransaction();
+
+        return ProductionOrder::query()->with([
+            'operationSequence' => fn ($q) => $q->withTrashed()->lockForUpdate(),
+            'operationSequence.steps' => fn ($q) => $q->orderBy('id')->lockForUpdate(),
+            'productionTasks' => fn ($q) => $q->orderBy('id')->lockForUpdate(),
+            'productionTasks.qualityChecks' => fn ($q) => $q->orderBy('id')->lockForUpdate(),
+            'customerOrderItem' => fn ($q) => $q->lockForUpdate(),
+            'customerOrderItem.customerOrder' => fn ($q) => $q->lockForUpdate(),
+        ])->lockForUpdate()->find($id);
+    }
+
     /** @param array<string, mixed> $attributes */
     public function createRequest(array $attributes): RepairRequest
     {

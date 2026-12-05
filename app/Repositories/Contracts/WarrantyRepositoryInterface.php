@@ -2,6 +2,8 @@
 
 namespace App\Repositories\Contracts;
 
+use App\Models\Document;
+use App\Models\Item;
 use App\Models\ProductHandoverEvidence;
 use App\Models\ProductWarrantyRule;
 use App\Models\WarrantyAssessment;
@@ -11,6 +13,18 @@ use Illuminate\Database\Eloquent\Collection;
 /** Persistence only: services supply validated attributes and own authorization, audit and transactions. */
 interface WarrantyRepositoryInterface
 {
+    public function itemForUpdate(int $id): ?Item;
+
+    public function documentForUpdate(int $id): ?Document;
+
+    public function latestRuleVersion(int $itemId): ?ProductWarrantyRule;
+
+    public function latestAssessment(int $orderId): ?WarrantyAssessment;
+
+    public function currentEvidence(int $serialId): ?ProductHandoverEvidence;
+
+    public function evidenceSuccessor(int $evidenceId): ?ProductHandoverEvidence;
+
     /** @param array<string, mixed> $attributes */
     public function createRule(array $attributes): ProductWarrantyRule;
 

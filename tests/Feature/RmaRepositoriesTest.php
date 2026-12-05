@@ -317,7 +317,7 @@ it('exposes only the approved public persistence methods on contracts and implem
     }
 })->with([
     [RepairCommandRepositoryInterface::class, RepairCommandRepository::class, ['find', 'findByIdentity', 'create', 'complete']],
-    [RepairCaseRepositoryInterface::class, RepairCaseRepository::class, ['createRequest', 'findRequest', 'findRequestForUpdate', 'createMember', 'findMember', 'membersForRequest', 'createOrder', 'findOrder', 'orderForMember', 'findOrderForUpdate', 'findActiveClaim', 'findActiveClaimForUpdate']],
-    [WarrantyRepositoryInterface::class, WarrantyRepository::class, ['createRule', 'findApplicableRule', 'createEvidence', 'findEvidence', 'evidenceForSerial', 'createAssessment', 'assessmentsForOrder']],
+    [RepairCaseRepositoryInterface::class, RepairCaseRepository::class, ['serialForUpdate', 'originForUpdate', 'ownerForUpdate', 'createRequest', 'findRequest', 'findRequestForUpdate', 'createMember', 'findMember', 'membersForRequest', 'createOrder', 'findOrder', 'orderForMember', 'findOrderForUpdate', 'findActiveClaim', 'findActiveClaimForUpdate']],
+    [WarrantyRepositoryInterface::class, WarrantyRepository::class, ['itemForUpdate', 'documentForUpdate', 'latestRuleVersion', 'latestAssessment', 'currentEvidence', 'evidenceSuccessor', 'createRule', 'findApplicableRule', 'createEvidence', 'findEvidence', 'evidenceForSerial', 'createAssessment', 'assessmentsForOrder']],
     [RepairStatusHistoryRepositoryInterface::class, RepairStatusHistoryRepository::class, ['append', 'forRequest', 'forOrder']],
 ]);
