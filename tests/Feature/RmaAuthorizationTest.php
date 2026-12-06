@@ -280,3 +280,41 @@ it('rechecks grants revoked through another User instance before replay or prote
     expect(rmaAuthorizationCounts())->toBe($before)
         ->and(RepairCommand::firstOrFail()->result_snapshot)->toBe($result);
 });
+
+it('protects all four direct identity reads with fresh permissions and mandatory employee eligibility', function (): void {
+    $f = new RmaServiceFixture;
+    $result = $f->open();
+    $service = app(RmaService::class);
+    $operations = [
+        [fn () => $service->getCase((int) $result['id']), 'repair-requests.view'],
+        [fn () => $service->caseHistory((int) $result['id']), 'repair-requests.view'],
+        [fn () => $service->getOrder((int) $result['orders'][0]['id']), 'repair-orders.view'],
+        [fn () => $service->orderHistory((int) $result['orders'][0]['id']), 'repair-orders.view'],
+    ];
+    $before = rmaAuthorizationCounts();
+    foreach ($operations as [$operation, $permission]) {
+        $operation(); // Warm the authenticated instance's relationships before external revocation.
+        User::findOrFail($f->data->actor->id)->revokePermissionTo($permission);
+        expect($operation)->toThrow(AuthorizationException::class);
+        $f->data->actor->givePermissionTo($permission);
+    }
+    Auth::logout();
+    foreach ($operations as [$operation]) {
+        expect($operation)->toThrow(AuthorizationException::class);
+    }
+    Auth::login($f->data->actor);
+    $f->data->actor->syncPermissions([]);
+    $f->data->actor->assignRole('super-admin');
+    foreach ($operations as [$operation]) {
+        expect($operation())->not->toBeNull();
+    }
+    $f->data->employee->update(['is_active' => false]);
+    foreach ($operations as [$operation]) {
+        expect($operation)->toThrow(AuthorizationException::class);
+    }
+    $f->data->employee->delete();
+    foreach ($operations as [$operation]) {
+        expect($operation)->toThrow(AuthorizationException::class);
+    }
+    expect(rmaAuthorizationCounts())->toBe($before);
+});

@@ -730,5 +730,12 @@
     "code_generation.errors.unsupported_item_type": "Ehhez a cikktípushoz nem generálható kód.",
     "code_generation.errors.manual_collision": "A megadott :code kód már foglalt. A következő elérhető kód: :suggested. Ellenőrizd az értéket, majd mentsd újra.",
     "code_generation.errors.retry_exhausted": "A kód időközben többször foglalttá vált. Generálj új kódot, majd próbáld újra.",
-    "validation.locale.supported": "A választott nyelv nem támogatott."
+    "validation.locale.supported": "A választott nyelv nem támogatott.",
+    "rma.validation.key_bytes": "Az idempotenciakulcs legfeljebb 128 bájt lehet.",
+    "rma.validation.reference_bytes": "Az átadási hivatkozás legfeljebb 128 bájt lehet.",
+    "rma.errors.conflict": "A művelet ütközik az aktuális RMA-állapottal vagy parancsazonossággal.",
+    "rma.errors.internal": "Az RMA-művelet nem hajtható végre.",
+    "rma.errors.unauthenticated": "A művelethez bejelentkezés szükséges.",
+    "rma.errors.forbidden": "Nincs jogosultsága ehhez az RMA-művelethez.",
+    "rma.errors.not_found": "A kért RMA-erőforrás nem található."
 }

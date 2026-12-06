@@ -16,6 +16,7 @@ use App\Services\Admin\RmaService;
 use Carbon\CarbonImmutable;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\Artisan;
@@ -221,4 +222,43 @@ it('retrieves full evidence and assessment history and rejects superseded proof 
     $assessment = $service->assessWarranty('current-assess', $order->id, WarrantyClassification::Warranty, 'Corrected proof', $second['id'], $rule['id']);
     expect($service->handoverHistory($f->data->serial->id)->modelKeys())->toBe([$first['id'], $second['id']])
         ->and($service->assessmentHistory($order->id)->modelKeys())->toBe([$assessment['id']]);
+});
+
+it('retrieves exact case and order identities and scoped typed history without writes or transactions', function (): void {
+    $f = new RmaServiceFixture;
+    $first = $f->open();
+    $second = app(RmaService::class)->openCase('second-read-case', $f->data->owner->id, 'Reporter', [], [$f->member($f->secondSerial())]);
+    $service = app(RmaService::class);
+    $caseId = (int) $first['id'];
+    $orderId = (int) $first['orders'][0]['id'];
+    $service->assessWarranty('first-read-history', $orderId, WarrantyClassification::PendingAssessment, 'First order only');
+    $service->assessWarranty('second-read-history', (int) $second['orders'][0]['id'], WarrantyClassification::PendingAssessment, 'Unrelated order');
+    $counts = [];
+    foreach (['repair_commands', 'repair_requests', 'repair_request_items', 'repair_orders', 'active_repair_claims',
+        'product_warranty_rules', 'product_handover_evidences', 'warranty_assessments', 'repair_status_histories', 'activity_log'] as $table) {
+        $counts[$table] = DB::table($table)->count();
+    }
+    $writes = new class
+    {
+        public int $count = 0;
+    };
+    DB::listen(function ($query) use ($writes): void {
+        if (preg_match('/^\s*(insert|update|delete|begin|start transaction)\b/i', $query->sql) === 1) {
+            $writes->count++;
+        }
+    });
+    expect($service->getCase($caseId)->id)->toBe($caseId)
+        ->and($service->getOrder($orderId)->id)->toBe($orderId)
+        ->and($service->caseHistory($caseId)->pluck('repair_request_id')->unique()->all())->toBe([$caseId])
+        ->and($service->caseHistory($caseId)->count())->toBe(2)
+        ->and($service->caseHistory((int) $second['id'])->pluck('id')->intersect($service->caseHistory($caseId)->pluck('id'))->all())->toBe([])
+        ->and($service->orderHistory($orderId)->pluck('repair_order_id')->all())->toBe([$orderId])
+        ->and($service->orderHistory($orderId)->first()?->state_dimension->value)->toBe('warranty')
+        ->and($writes->count)->toBe(0)->and(DB::transactionLevel())->toBe(0);
+    foreach ($counts as $table => $count) {
+        expect(DB::table($table)->count())->toBe($count);
+    }
+    foreach (['getCase', 'caseHistory', 'getOrder', 'orderHistory'] as $method) {
+        expect(fn () => $service->$method(PHP_INT_MAX))->toThrow(ModelNotFoundException::class);
+    }
 });

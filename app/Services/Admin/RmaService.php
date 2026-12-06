@@ -16,6 +16,7 @@ use App\Models\ProductWarrantyRule;
 use App\Models\RepairCommand;
 use App\Models\RepairOrder;
 use App\Models\RepairRequest;
+use App\Models\RepairStatusHistory;
 use App\Models\User;
 use App\Models\WarrantyAssessment;
 use App\Repositories\Contracts\RepairCaseRepositoryInterface;
@@ -24,12 +25,13 @@ use App\Repositories\Contracts\WarrantyRepositoryInterface;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
-/** Internal first-slice workflows; there are deliberately no HTTP entry points. */
+/** Protected first-slice workflows shared by internal and HTTP callers. */
 class RmaService
 {
     public function __construct(
@@ -40,6 +42,44 @@ class RmaService
         private readonly RmaAuditLogService $audit,
         private readonly RmaWarrantyCalendar $calendar,
     ) {}
+
+    public function getCase(int $id): RepairRequest
+    {
+        $actor = $this->commands->actor('repair-requests.view');
+        $case = $this->cases->findRequest($id) ?? throw (new ModelNotFoundException)->setModel(RepairRequest::class, [$id]);
+        Gate::forUser($actor)->authorize('view', $case);
+
+        return $case;
+    }
+
+    /** @return Collection<int, RepairStatusHistory> */
+    public function caseHistory(int $id): Collection
+    {
+        $actor = $this->commands->actor('repair-requests.view');
+        $case = $this->cases->findRequest($id) ?? throw (new ModelNotFoundException)->setModel(RepairRequest::class, [$id]);
+        Gate::forUser($actor)->authorize('viewHistory', $case);
+
+        return $this->histories->forRequest($id);
+    }
+
+    public function getOrder(int $id): RepairOrder
+    {
+        $actor = $this->commands->actor('repair-orders.view');
+        $order = $this->cases->findOrder($id) ?? throw (new ModelNotFoundException)->setModel(RepairOrder::class, [$id]);
+        Gate::forUser($actor)->authorize('view', $order);
+
+        return $order;
+    }
+
+    /** @return Collection<int, RepairStatusHistory> */
+    public function orderHistory(int $id): Collection
+    {
+        $actor = $this->commands->actor('repair-orders.view');
+        $order = $this->cases->findOrder($id) ?? throw (new ModelNotFoundException)->setModel(RepairOrder::class, [$id]);
+        Gate::forUser($actor)->authorize('viewHistory', $order);
+
+        return $this->histories->forOrder($id);
+    }
 
     /**
      * Actor/employee, snapshots, origin and numbers are always server resolved.

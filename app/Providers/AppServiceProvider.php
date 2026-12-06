@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Responses\RmaExceptions;
 use App\Models\Document;
 use App\Models\GoodsReceipt;
 use App\Models\MaterialRequirement;
@@ -144,6 +145,10 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Inertia::handleExceptionsUsing(function (ExceptionResponse $response): ExceptionResponse|Response {
+            if (RmaExceptions::handles($response->request)) {
+                return RmaExceptions::response($response->response);
+            }
+
             if (
                 $response->request->expectsJson()
                 || ! in_array($response->statusCode(), [403, 404, 419, 429, 500, 503], true)
