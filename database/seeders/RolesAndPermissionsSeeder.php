@@ -123,6 +123,11 @@ class RolesAndPermissionsSeeder extends Seeder
             'documents.download',
             'documents.approve',
             'documents.version',
+            'repair-requests.view',
+            'repair-requests.create',
+            'repair-orders.view',
+            'repair-orders.warranty',
+            'repair-orders.warranty-override',
         ];
 
         $rolePermissions = $this->rolePermissions();

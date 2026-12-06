@@ -14,6 +14,8 @@ use App\Models\ItemInstance;
 use App\Models\ProductHandoverEvidence;
 use App\Models\ProductWarrantyRule;
 use App\Models\RepairCommand;
+use App\Models\RepairOrder;
+use App\Models\RepairRequest;
 use App\Models\User;
 use App\Models\WarrantyAssessment;
 use App\Repositories\Contracts\RepairCaseRepositoryInterface;
@@ -60,7 +62,7 @@ class RmaService
 
         return $this->commands->execute('case_open', $key, $payload, 'repair-requests.create',
             function (User $actor): void {
-                Gate::forUser($actor)->authorize('repair-requests.create');
+                Gate::forUser($actor)->authorize('create', RepairRequest::class);
             },
             function (RepairCommand $command, User $actor, CarbonImmutable $at) use ($ownerId, $reporterName, $reporterContact, $members, $reporterEmployeeId): array {
                 $serials = [];
@@ -68,7 +70,7 @@ class RmaService
                     $serial = $this->cases->serialForUpdate($member['serial_id']);
                     $this->require($serial !== null && $serial->serial_number === $member['serial_number'], 'Serial identity mismatch.');
                     assert($serial instanceof ItemInstance);
-                    Gate::forUser($actor)->authorize('repair-requests.create', $serial);
+                    Gate::forUser($actor)->authorize('create', [RepairRequest::class, $serial]);
                     $serials[] = $serial;
                 }
                 $owner = $this->cases->ownerForUpdate($ownerId);
@@ -131,7 +133,9 @@ class RmaService
         $payload = ['item_id' => $itemId, 'effective_from' => $effective->format('Y-m-d H:i:s.u'), 'duration' => $duration, 'unit' => $unit->value, 'reference' => $reference];
 
         return $this->commands->execute('warranty_rule_publish', $key, $payload, 'repair-orders.warranty',
-            static function (User $actor): void {},
+            static function (User $actor): void {
+                Gate::forUser($actor)->authorize('create', ProductWarrantyRule::class);
+            },
             function (RepairCommand $command, User $actor, CarbonImmutable $at) use ($itemId, $effective, $duration, $unit, $reference): array {
                 $item = $this->warranty->itemForUpdate($itemId);
                 $this->require($item !== null && $item->item_type !== ItemType::PurchasedMaterial, 'Manufactured product required.');
@@ -149,7 +153,8 @@ class RmaService
 
     public function applicableRule(int $itemId, CarbonInterface $at): ?ProductWarrantyRule
     {
-        $this->commands->actor('repair-orders.warranty');
+        $actor = $this->commands->actor('repair-orders.view');
+        Gate::forUser($actor)->authorize('viewAny', ProductWarrantyRule::class);
 
         return $this->warranty->findApplicableRule($itemId, $at);
     }
@@ -157,19 +162,28 @@ class RmaService
     /** @return Collection<int, ProductHandoverEvidence> */
     public function handoverHistory(int $serialId): Collection
     {
-        $actor = $this->commands->actor('repair-orders.warranty');
-        Gate::forUser($actor)->authorize('documents.view');
+        $actor = $this->commands->actor('repair-orders.view');
+        Gate::forUser($actor)->authorize('viewAny', ProductHandoverEvidence::class);
 
-        return $this->warranty->evidenceForSerial($serialId);
+        $evidences = $this->warranty->evidenceForSerial($serialId);
+        foreach ($evidences as $evidence) {
+            Gate::forUser($actor)->authorize('view', $evidence);
+            $document = $evidence->evidenceDocument;
+            $this->require($document !== null, 'Preserved evidence document required.');
+            Gate::forUser($actor)->authorize('view', $document);
+        }
+
+        return $evidences;
     }
 
     /** @return Collection<int, WarrantyAssessment> */
     public function assessmentHistory(int $orderId): Collection
     {
-        $actor = $this->commands->actor('repair-orders.warranty');
+        $actor = $this->commands->actor('repair-orders.view');
         $order = $this->cases->findOrder($orderId);
         $this->require($order !== null, 'Existing repair order required.');
-        Gate::forUser($actor)->authorize('repair-requests.view', $order);
+        assert($order instanceof RepairOrder);
+        Gate::forUser($actor)->authorize('viewAny', [WarrantyAssessment::class, $order]);
 
         return $this->warranty->assessmentsForOrder($orderId);
     }
@@ -182,17 +196,24 @@ class RmaService
         $payload = ['serial_id' => $serialId, 'recipient_id' => $recipientId, 'handed_over_at' => $handover->format('Y-m-d H:i:s.u'), 'reference' => $reference, 'document_id' => $documentId, 'supersedes_id' => $supersedesId];
 
         return $this->commands->execute('handover_verify', $key, $payload, 'repair-orders.warranty',
-            function (User $actor): void {
-                Gate::forUser($actor)->authorize('documents.view');
+            function (User $actor) use ($supersedesId): void {
+                Gate::forUser($actor)->authorize('create', ProductHandoverEvidence::class);
+                if ($supersedesId !== null) {
+                    $predecessor = $this->warranty->findEvidence($supersedesId);
+                    $this->require($predecessor !== null, 'Existing correction predecessor required.');
+                    Gate::forUser($actor)->authorize('correct', $predecessor);
+                }
             },
             function (RepairCommand $command, User $actor, CarbonImmutable $at) use ($serialId, $recipientId, $handover, $reference, $documentId, $supersedesId): array {
                 $serial = $this->cases->serialForUpdate($serialId);
                 $this->require($serial !== null && $handover->lte($at), 'Existing serial and nonfuture handover required.');
-                Gate::forUser($actor)->authorize('repair-orders.warranty', $serial);
+                assert($serial instanceof ItemInstance);
+                Gate::forUser($actor)->authorize('create', [ProductHandoverEvidence::class, $serial]);
                 $this->require($this->cases->ownerForUpdate($recipientId) !== null, 'Existing recipient required.');
                 if ($supersedesId !== null) {
                     $predecessor = $this->warranty->findEvidence($supersedesId);
                     $this->require($predecessor?->item_instance_id === $serialId && $this->warranty->evidenceSuccessor($supersedesId) === null, 'Correction requires unsuperseded evidence for this serial.');
+                    Gate::forUser($actor)->authorize('correct', $predecessor);
                 }
                 $document = $this->proofDocument($actor, $documentId);
                 $evidence = $this->warranty->createEvidence([
@@ -220,10 +241,17 @@ class RmaService
             'evidence_id' => $evidenceId, 'rule_id' => $ruleId, 'override_reason' => $overrideReason, 'override_document_id' => $overrideDocumentId];
 
         return $this->commands->execute('warranty_assess', $key, $payload, 'repair-orders.warranty',
-            function (User $actor) use ($override, $evidenceId): void {
-                Gate::forUser($actor)->authorize('repair-requests.view');
+            function (User $actor) use ($override, $evidenceId, $orderId): void {
+                $order = $this->cases->findOrder($orderId);
+                $this->require($order !== null, 'Existing repair order required.');
+                assert($order instanceof RepairOrder);
+                Gate::forUser($actor)->authorize('create', [WarrantyAssessment::class, $order]);
+                $member = $this->cases->findMember($order->repair_request_item_id);
+                $request = $member === null ? null : $this->cases->findRequest($member->repair_request_id);
+                $this->require($request !== null, 'Existing repair case required.');
+                Gate::forUser($actor)->authorize('view', $request);
                 if ($override) {
-                    Gate::forUser($actor)->authorize('repair-orders.warranty-override');
+                    Gate::forUser($actor)->authorize('override', [WarrantyAssessment::class, $order]);
                 }
                 if ($override || $evidenceId !== null) {
                     Gate::forUser($actor)->authorize('documents.view');
@@ -236,12 +264,16 @@ class RmaService
                 assert($member !== null);
                 $request = $this->cases->findRequestForUpdate($member->repair_request_id);
                 $this->require($request !== null, 'Open case required.');
-                Gate::forUser($actor)->authorize('repair-requests.view', $request);
+                Gate::forUser($actor)->authorize('view', $request);
                 $serial = $this->cases->serialForUpdate($member->item_instance_id);
                 $this->require($serial !== null, 'Existing subject serial required.');
                 assert($serial instanceof ItemInstance);
-                Gate::forUser($actor)->authorize('repair-orders.warranty', $serial);
-                $this->cases->findOrderForUpdate($orderId);
+                $lockedOrder = $this->cases->findOrderForUpdate($orderId);
+                $this->require($lockedOrder !== null, 'Existing repair order required.');
+                Gate::forUser($actor)->authorize('create', [WarrantyAssessment::class, $lockedOrder]);
+                if ($override) {
+                    Gate::forUser($actor)->authorize('override', [WarrantyAssessment::class, $lockedOrder]);
+                }
                 $previous = $this->warranty->latestAssessment($orderId);
                 $evidence = $evidenceId === null ? null : $this->warranty->findEvidence($evidenceId);
                 $this->require($evidenceId === null || $evidence?->item_instance_id === $serial->id, 'Evidence subject mismatch.');

@@ -27,6 +27,8 @@ class RmaCommandService
         if (! $actor instanceof User) {
             throw new AuthorizationException('Authenticated RMA actor required.');
         }
+        // Long-lived callers must not reuse grants cached before an administrator's revocation.
+        $actor->unsetRelation('permissions')->unsetRelation('roles');
         $employee = $actor->employee()->first();
         if (! $employee instanceof Employee || ! $employee->is_active
             || ($employee->left_at !== null && $employee->left_at->lte(CarbonImmutable::now('UTC')))) {
@@ -57,16 +59,17 @@ class RmaCommandService
         }
         $hash = hash('sha256', json_encode($this->normalize($payload), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION), true);
         $actor = $this->actor($permission);
+        $authorize($actor);
         $existing = $this->commands->findByIdentity($type, $key);
         if ($existing !== null) {
-            $authorize($actor);
-
             return $this->replay($existing, $actor, $hash);
         }
 
         // Catch a duplicate only at command insertion. A domain UNIQUE failure is never replay.
         try {
-            return $connection->transaction(function () use ($type, $key, $hash, $actor, $authorize, $work): array {
+            return $connection->transaction(function () use ($type, $key, $hash, $permission, $authorize, $work): array {
+                $actor = $this->actor($permission);
+                $authorize($actor);
                 $at = CarbonImmutable::now('UTC');
                 try {
                     $command = $this->commands->create([
@@ -76,7 +79,6 @@ class RmaCommandService
                 } catch (UniqueConstraintViolationException $exception) {
                     throw new RmaCommandIdentityConflict('Command identity already exists.', previous: $exception);
                 }
-                $authorize($actor);
                 $result = $work($command, $actor, $at);
                 $this->commands->complete($command->id, $type, (int) $result['id'], $result, CarbonImmutable::now('UTC'));
 

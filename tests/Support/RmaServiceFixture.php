@@ -15,7 +15,6 @@ use App\Services\Admin\RmaService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
-use Spatie\Permission\Models\Permission;
 
 /** Eligible manufacturing facts and real evidence files, without an enclosing test transaction. */
 class RmaServiceFixture
@@ -28,8 +27,7 @@ class RmaServiceFixture
     {
         $this->data = new RmaSchemaFixture;
         $d = $this->data;
-        foreach (['repair-requests.create', 'repair-requests.view', 'repair-orders.warranty', 'repair-orders.warranty-override', 'documents.view'] as $name) {
-            Permission::findOrCreate($name, 'web');
+        foreach (['repair-requests.create', 'repair-requests.view', 'repair-orders.view', 'repair-orders.warranty', 'repair-orders.warranty-override', 'documents.view'] as $name) {
             $d->actor->givePermissionTo($name);
         }
         $d->employee->update(['is_active' => true, 'left_at' => null]);
