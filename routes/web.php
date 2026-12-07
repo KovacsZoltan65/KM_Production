@@ -31,6 +31,9 @@ use App\Http\Controllers\Admin\PurchaseOrderController as AdminPurchaseOrderCont
 use App\Http\Controllers\Admin\PurchaseRequisitionController as AdminPurchaseRequisitionController;
 use App\Http\Controllers\Admin\QualityCheckController as AdminQualityCheckController;
 use App\Http\Controllers\Admin\ReportsController as AdminReportsController;
+use App\Http\Controllers\Admin\RmaCaseController;
+use App\Http\Controllers\Admin\RmaOrderController;
+use App\Http\Controllers\Admin\RmaWarrantyController;
 use App\Http\Controllers\Admin\RoleController as AdminRoleController;
 use App\Http\Controllers\Admin\ShopFloorController as AdminShopFloorController;
 use App\Http\Controllers\Admin\SupplierController as AdminSupplierController;
@@ -62,6 +65,21 @@ Route::middleware(['auth', 'verified'])
         Route::get('code-generation/{type}', AdminCodeGenerationController::class)
             ->name('code-generation.show');
         Route::get('dashboard', AdminDashboardController::class)->name('dashboard');
+        Route::prefix('rma')->name('rma.')
+            ->where(['case' => '[0-9]+', 'order' => '[0-9]+', 'item' => '[0-9]+', 'serial' => '[0-9]+'])
+            ->group(function (): void {
+                Route::post('cases', [RmaCaseController::class, 'store'])->name('cases.store');
+                Route::get('cases/{case}', [RmaCaseController::class, 'show'])->name('cases.show');
+                Route::get('cases/{case}/history', [RmaCaseController::class, 'history'])->name('cases.history');
+                Route::get('orders/{order}', [RmaOrderController::class, 'show'])->name('orders.show');
+                Route::get('orders/{order}/history', [RmaOrderController::class, 'history'])->name('orders.history');
+                Route::post('warranty-rules', [RmaWarrantyController::class, 'publishRule'])->name('warranty-rules.store');
+                Route::get('items/{item}/warranty-rule', [RmaWarrantyController::class, 'applicableRule'])->name('items.warranty-rule');
+                Route::post('serials/{serial}/handovers', [RmaWarrantyController::class, 'recordHandover'])->name('serials.handovers.store');
+                Route::get('serials/{serial}/handovers', [RmaWarrantyController::class, 'handoverHistory'])->name('serials.handovers.index');
+                Route::post('orders/{order}/warranty-assessments', [RmaWarrantyController::class, 'assessWarranty'])->name('orders.warranty-assessments.store');
+                Route::get('orders/{order}/warranty-assessments', [RmaWarrantyController::class, 'assessmentHistory'])->name('orders.warranty-assessments.index');
+            });
         Route::prefix('capacity')
             ->name('capacity.')
             ->group(function (): void {
