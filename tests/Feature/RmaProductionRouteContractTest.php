@@ -84,7 +84,9 @@ it('lists and caches the actual RMA routes without changing the existing local r
     };
     try {
         $uncached = json_decode($run(['route:list', '--path=admin/rma', '--json']), true, 512, JSON_THROW_ON_ERROR);
-        expect($uncached)->toHaveCount(11);
+        expect($uncached)->toHaveCount(12);
+        $dataNames = collect($uncached)->pluck('name')->reject(fn ($name) => $name === 'admin.rma.index')->values()->all();
+        expect($dataNames)->toHaveCount(11)->toEqualCanonicalizing(array_map(fn ($name) => 'admin.rma.'.$name, array_keys(rmaProductionRouteContract())));
         $run(['route:cache']);
         expect(is_file($cache))->toBeTrue();
         $cached = json_decode($run(['route:list', '--path=admin/rma', '--json']), true, 512, JSON_THROW_ON_ERROR);

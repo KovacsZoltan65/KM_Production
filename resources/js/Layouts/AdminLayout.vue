@@ -197,6 +197,11 @@ const allSidebarItems = computed(() => [
         href: route("admin.production-tasks.index"),
     },
     {
+        labelKey: "navigation.rma",
+        icon: "pi pi-wrench",
+        href: route("admin.rma.index"),
+    },
+    {
         labelKey: "navigation.inventory",
         icon: "pi pi-warehouse",
         href: route("admin.inventory.index"),

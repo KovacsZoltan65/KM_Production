@@ -27,6 +27,12 @@ export const NAVIGATION_PERMISSIONS = Object.freeze({
     "navigation.shop_floor": "shop-floor.view",
     "navigation.my_tasks": "shop-floor.view",
     "navigation.production_tasks": "production-tasks.view",
+    "navigation.rma": [
+        "repair-requests.view",
+        "repair-requests.create",
+        "repair-orders.view",
+        "repair-orders.warranty",
+    ],
     "navigation.inventory": "inventory.view",
     "navigation.stock_balances": "inventory.view",
     "navigation.stock_movements": "inventory.view",
@@ -64,7 +70,9 @@ export const canAccessNavigationItem = (item, permissions = [], roles = []) => {
     return (
         !permission ||
         roles.includes("super-admin") ||
-        permissions.includes(permission)
+        (Array.isArray(permission)
+            ? permission.some((name) => permissions.includes(name))
+            : permissions.includes(permission))
     );
 };
 

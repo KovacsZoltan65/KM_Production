@@ -18,6 +18,7 @@ export const routes = {
     'preferences.locale': '/preferences/locale',
     logout: '/logout',
     'admin.dashboard': '/admin/dashboard',
+    'admin.rma.index': '/admin/rma',
     'admin.rma.cases.store': '/admin/rma/cases',
     'admin.rma.cases.show': '/admin/rma/cases/{case}',
     'admin.rma.cases.history': '/admin/rma/cases/{case}/history',

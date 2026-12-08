@@ -33,6 +33,7 @@ use App\Http\Controllers\Admin\QualityCheckController as AdminQualityCheckContro
 use App\Http\Controllers\Admin\ReportsController as AdminReportsController;
 use App\Http\Controllers\Admin\RmaCaseController;
 use App\Http\Controllers\Admin\RmaOrderController;
+use App\Http\Controllers\Admin\RmaPageController;
 use App\Http\Controllers\Admin\RmaWarrantyController;
 use App\Http\Controllers\Admin\RoleController as AdminRoleController;
 use App\Http\Controllers\Admin\ShopFloorController as AdminShopFloorController;
@@ -68,6 +69,7 @@ Route::middleware(['auth', 'verified'])
         Route::prefix('rma')->name('rma.')
             ->where(['case' => '[0-9]+', 'order' => '[0-9]+', 'item' => '[0-9]+', 'serial' => '[0-9]+'])
             ->group(function (): void {
+                Route::get('/', RmaPageController::class)->name('index');
                 Route::post('cases', [RmaCaseController::class, 'store'])->name('cases.store');
                 Route::get('cases/{case}', [RmaCaseController::class, 'show'])->name('cases.show');
                 Route::get('cases/{case}/history', [RmaCaseController::class, 'history'])->name('cases.history');

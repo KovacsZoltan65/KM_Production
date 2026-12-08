@@ -737,5 +737,17 @@
     "rma.errors.internal": "Az RMA-művelet nem hajtható végre.",
     "rma.errors.unauthenticated": "A művelethez bejelentkezés szükséges.",
     "rma.errors.forbidden": "Nincs jogosultsága ehhez az RMA-művelethez.",
-    "rma.errors.not_found": "A kért RMA-erőforrás nem található."
+    "rma.errors.not_found": "A kért RMA-erőforrás nem található.",
+    "navigation.rma": "Visszáru és javítás",
+    "rma.entry.title": "Visszáru és javítás",
+    "rma.entry.heading": "RMA — visszáru és javítás",
+    "rma.entry.description": "Belépő az RMA ügyek, a sorozatszám-tagság és a garanciális elbírálás területére.",
+    "rma.entry.areas": "A jogosultságaidhoz tartozó területek",
+    "rma.entry.view_cases": "RMA ügyek és ügytörténet megtekintése",
+    "rma.entry.open_case": "RMA ügy megnyitása",
+    "rma.entry.view_orders": "Javítási munkalapok és garanciális bizonyítékok megtekintése",
+    "rma.entry.warranty": "Garanciaszabályok, átadási bizonyítékok és kézi elbírálások rögzítése",
+    "rma.entry.availability": "Ez a belépőlap a jogosultsági területeidet mutatja. Üzleti űrlapok és rekordnavigáció itt még nem érhetők el.",
+    "rma.entry.employee": "Minden üzleti művelethez aktív Employee és a művelet saját engedélyezése is szükséges.",
+    "rma.errors.csrf_or_session": "A kérés nem volt ellenőrizhető. Ugyanazon parancs kifejezett újrapróbálása előtt ellenőrizd a CSRF-védelmet és a munkamenetet."
 }

@@ -737,5 +737,17 @@
     "rma.errors.internal": "The RMA operation could not be completed.",
     "rma.errors.unauthenticated": "Authentication is required.",
     "rma.errors.forbidden": "You are not authorized to perform this RMA operation.",
-    "rma.errors.not_found": "The requested RMA resource was not found."
+    "rma.errors.not_found": "The requested RMA resource was not found.",
+    "navigation.rma": "Returns and repairs",
+    "rma.entry.title": "Returns and repairs",
+    "rma.entry.heading": "RMA — returns and repairs",
+    "rma.entry.description": "Entry point for RMA cases, serial membership and warranty assessment.",
+    "rma.entry.areas": "Areas covered by your permissions",
+    "rma.entry.view_cases": "Read RMA cases and case history",
+    "rma.entry.open_case": "Open an RMA case",
+    "rma.entry.view_orders": "Read repair orders and warranty evidence",
+    "rma.entry.warranty": "Record warranty rules, handover evidence and manual assessments",
+    "rma.entry.availability": "This entry page shows your permission areas. Business forms and record navigation are not yet available here.",
+    "rma.entry.employee": "Every business operation also requires an active Employee and its operation-specific authorization.",
+    "rma.errors.csrf_or_session": "The request could not be verified. Check CSRF protection and your session before explicitly retrying the same command."
 }
