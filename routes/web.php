@@ -34,6 +34,7 @@ use App\Http\Controllers\Admin\ReportsController as AdminReportsController;
 use App\Http\Controllers\Admin\RmaCaseController;
 use App\Http\Controllers\Admin\RmaOrderController;
 use App\Http\Controllers\Admin\RmaPageController;
+use App\Http\Controllers\Admin\RmaQueryController;
 use App\Http\Controllers\Admin\RmaWarrantyController;
 use App\Http\Controllers\Admin\RoleController as AdminRoleController;
 use App\Http\Controllers\Admin\ShopFloorController as AdminShopFloorController;
@@ -70,6 +71,10 @@ Route::middleware(['auth', 'verified'])
             ->where(['case' => '[0-9]+', 'order' => '[0-9]+', 'item' => '[0-9]+', 'serial' => '[0-9]+'])
             ->group(function (): void {
                 Route::get('/', RmaPageController::class)->name('index');
+                foreach (['customers', 'items', 'serials', 'cases', 'orders', 'documents', 'corrections'] as $query) {
+                    Route::get('queries/'.$query, [RmaQueryController::class, 'index'])
+                        ->defaults('query', $query)->name('queries.'.$query);
+                }
                 Route::post('cases', [RmaCaseController::class, 'store'])->name('cases.store');
                 Route::get('cases/{case}', [RmaCaseController::class, 'show'])->name('cases.show');
                 Route::get('cases/{case}/history', [RmaCaseController::class, 'history'])->name('cases.history');

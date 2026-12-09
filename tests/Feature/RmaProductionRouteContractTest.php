@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\RmaCaseController;
 use App\Http\Controllers\Admin\RmaController;
 use App\Http\Controllers\Admin\RmaOrderController;
+use App\Http\Controllers\Admin\RmaQueryController;
 use App\Http\Controllers\Admin\RmaWarrantyController;
 use Illuminate\Auth\Middleware\Authenticate;
 use Illuminate\Auth\Middleware\EnsureEmailIsVerified;
@@ -31,7 +32,8 @@ function rmaProductionRouteContract(): array
 
 it('registers exactly the eleven supported RMA actions within the authenticated verified web architecture', function (): void {
     $all = collect(Route::getRoutes()->getRoutes());
-    $rma = $all->filter(fn ($route) => is_subclass_of($route->getAction('controller') ? explode('@', $route->getAction('controller'))[0] : '', RmaController::class));
+    $rma = $all->filter(fn ($route) => is_subclass_of($route->getAction('controller') ? explode('@', $route->getAction('controller'))[0] : '', RmaController::class))
+        ->reject(fn ($route) => $route->getAction('controller') === RmaQueryController::class.'@index');
     expect($rma)->toHaveCount(11)->and($rma->filter(fn ($route) => in_array('GET', $route->methods(), true)))->toHaveCount(7)
         ->and($rma->filter(fn ($route) => in_array('POST', $route->methods(), true)))->toHaveCount(4);
     $names = $all->map(fn ($route) => $route->getName())->filter();
@@ -84,8 +86,8 @@ it('lists and caches the actual RMA routes without changing the existing local r
     };
     try {
         $uncached = json_decode($run(['route:list', '--path=admin/rma', '--json']), true, 512, JSON_THROW_ON_ERROR);
-        expect($uncached)->toHaveCount(12);
-        $dataNames = collect($uncached)->pluck('name')->reject(fn ($name) => $name === 'admin.rma.index')->values()->all();
+        expect($uncached)->toHaveCount(19);
+        $dataNames = collect($uncached)->pluck('name')->reject(fn ($name) => $name === 'admin.rma.index' || str_starts_with($name, 'admin.rma.queries.'))->values()->all();
         expect($dataNames)->toHaveCount(11)->toEqualCanonicalizing(array_map(fn ($name) => 'admin.rma.'.$name, array_keys(rmaProductionRouteContract())));
         $run(['route:cache']);
         expect(is_file($cache))->toBeTrue();

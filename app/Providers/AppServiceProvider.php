@@ -50,6 +50,7 @@ use App\Repositories\Admin\RepairCaseRepository;
 use App\Repositories\Admin\RepairCommandRepository;
 use App\Repositories\Admin\RepairStatusHistoryRepository;
 use App\Repositories\Admin\ReportingRepository;
+use App\Repositories\Admin\RmaQueryRepository;
 use App\Repositories\Admin\RoleRepository;
 use App\Repositories\Admin\StockBalanceRepository;
 use App\Repositories\Admin\StockMovementRepository;
@@ -81,6 +82,7 @@ use App\Repositories\Contracts\RepairCaseRepositoryInterface;
 use App\Repositories\Contracts\RepairCommandRepositoryInterface;
 use App\Repositories\Contracts\RepairStatusHistoryRepositoryInterface;
 use App\Repositories\Contracts\ReportingRepositoryInterface;
+use App\Repositories\Contracts\RmaQueryRepositoryInterface;
 use App\Repositories\Contracts\RoleRepositoryInterface;
 use App\Repositories\Contracts\StockBalanceRepositoryInterface;
 use App\Repositories\Contracts\StockMovementRepositoryInterface;
@@ -105,6 +107,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         TestDiagnostics::configure($this->app['config']);
+        $this->app->bind(RmaQueryRepositoryInterface::class, RmaQueryRepository::class);
 
         $this->app->bind(UserRepositoryInterface::class, UserRepository::class);
         $this->app->bind(RoleRepositoryInterface::class, RoleRepository::class);

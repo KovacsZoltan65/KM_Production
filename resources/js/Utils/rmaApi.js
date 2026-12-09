@@ -39,6 +39,83 @@ function command(payload, fields) {
 }
 
 export const rmaApi = Object.freeze({
+    queryCustomers(filters = {}) {
+        return request(
+            "get",
+            "admin.rma.queries.customers",
+            {},
+            undefined,
+            pick(filters, ["search", "page", "per_page", "context"]),
+        );
+    },
+    queryItems(filters = {}) {
+        return request(
+            "get",
+            "admin.rma.queries.items",
+            {},
+            undefined,
+            pick(filters, ["search", "page", "per_page", "context"]),
+        );
+    },
+    querySerials(filters = {}) {
+        return request(
+            "get",
+            "admin.rma.queries.serials",
+            {},
+            undefined,
+            pick(filters, [
+                "search",
+                "page",
+                "per_page",
+                "context",
+                "customer_id",
+            ]),
+        );
+    },
+    queryCases(filters = {}) {
+        return request(
+            "get",
+            "admin.rma.queries.cases",
+            {},
+            undefined,
+            pick(filters, ["search", "page", "per_page"]),
+        );
+    },
+    queryOrders(filters = {}) {
+        return request(
+            "get",
+            "admin.rma.queries.orders",
+            {},
+            undefined,
+            pick(filters, ["search", "page", "per_page"]),
+        );
+    },
+    queryDocuments(filters = {}) {
+        return request(
+            "get",
+            "admin.rma.queries.documents",
+            {},
+            undefined,
+            pick(filters, [
+                "search",
+                "page",
+                "per_page",
+                "context",
+                "serial_id",
+                "order_id",
+                "evidence_id",
+            ]),
+        );
+    },
+    queryCorrections(filters = {}) {
+        return request(
+            "get",
+            "admin.rma.queries.corrections",
+            {},
+            undefined,
+            pick(filters, ["search", "page", "per_page", "serial_id"]),
+        );
+    },
     openCase(payload) {
         const data = command(payload, [
             "owner_customer_id",

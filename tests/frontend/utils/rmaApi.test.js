@@ -64,7 +64,9 @@ describe("RMA JSON communication", () => {
             ],
         ];
         const defaults = JSON.stringify(axios.defaults);
-        expect(Object.keys(rmaApi)).toHaveLength(11);
+        expect(
+            Object.keys(rmaApi).filter((name) => !name.startsWith("query")),
+        ).toHaveLength(11);
         for (const [invoke, method, url] of operations) {
             expect(await invoke()).toEqual({ id: 17 });
             expect(config()).toMatchObject({
