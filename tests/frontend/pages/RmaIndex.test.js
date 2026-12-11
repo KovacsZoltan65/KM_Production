@@ -1,4 +1,3 @@
-import { mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
 import RmaIndex from "@/Pages/Admin/Rma/Index.vue";
 import AdminLayout from "@/Layouts/AdminLayout.vue";
@@ -31,7 +30,11 @@ describe("RMA entry and navigation", () => {
         "resolves the real localized page with the existing admin layout: %s",
         (locale, messages) => {
             state.locale = locale;
-            const wrapper = mount(RmaIndex, {
+            inertiaPage.props.auth = {
+                permissions: ["repair-requests.view", "repair-orders.view"],
+                roles: [],
+            };
+            const wrapper = mountWithApp(RmaIndex, {
                 props: {
                     capabilities: {
                         viewCases: true,
@@ -58,17 +61,20 @@ describe("RMA entry and navigation", () => {
             );
             expect(document.title).toContain(messages["rma.entry.title"]);
             expect(wrapper.text()).toContain(messages["rma.entry.view_cases"]);
+            expect(wrapper.text()).toContain(messages["rma.ui.order"]);
+            expect(wrapper.text()).not.toContain(
+                messages["rma.entry.view_orders"],
+            );
             expect(wrapper.text()).not.toContain(
                 messages["rma.entry.open_case"],
             );
             expect(wrapper.text()).not.toContain(
                 messages["rma.entry.warranty"],
             );
-            expect(wrapper.text()).toContain(
-                messages["rma.entry.availability"],
-            );
+
             expect(wrapper.text()).toContain(messages["rma.entry.employee"]);
-            expect(wrapper.findAll("button,a,input,form")).toHaveLength(0);
+            expect(wrapper.findAll("nav button").length).toBeGreaterThan(0);
+            wrapper.unmount();
         },
     );
     it("matches the server entry permission OR for all sixteen combinations; override alone is insufficient", () => {
